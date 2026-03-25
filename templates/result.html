@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="app-container">
+<div class="app-header">🔬 Prediction Result</div>
+<div class="result-card">
+<h3>Farmer: {{ farmer_name }}</h3>
+<p>Village: {{ village }}</p>
+<p>Milk: {{ milk }} L/day</p>
+<hr>
+<h3>Disease Detected: {{ disease }}</h3>
+<p>Confidence: {{ confidence }}%</p>
+{% if severity=="Emergency" %}
+<p class="emergency">⚠️ Emergency!</p>
+{% else %}
+<p class="safe">✅ Safe</p>
+{% endif %}
+<h4>Nearest Doctor: {{ doctor.name }} ({{ doctor.specialization }})</h4>
+<p>Hospital: {{ doctor.hospital }}</p>
+<p>Distance: {{ doctor.distance }} km</p>
+<a href="https://wa.me/{{ doctor.whatsapp }}" target="_blank"><button class="btn whatsapp">💬 WhatsApp</button></a>
+<a href="tel:{{ doctor.mobile }}"><button class="btn call">📞 Call</button></a>
+<iframe width="100%" height="200" src="https://www.google.com/maps?q={{ doctor.lat }},{{ doctor.lon }}&output=embed"></iframe>
+
+<iframe width="100%" height="200" src="https://www.google.com/maps?q={{ lat }},{{ lon }}&output=embed"></iframe>
+
+<form action="/download_report" method="get">
+<input type="hidden" name="farmer_name" value="{{ farmer_name }}">
+<input type="hidden" name="village" value="{{ village }}">
+<input type="hidden" name="milk" value="{{ milk }}">
+<input type="hidden" name="disease" value="{{ disease }}">
+<input type="hidden" name="confidence" value="{{ confidence }}">
+<button type="submit" class="btn download">💾 Download PDF</button>
+</form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+    const disease = "{{ disease }}";
+    const severity = "{{ severity }}";
+    const lang = document.getElementById("language")?.value || "en";
+    const msg = new SpeechSynthesisUtterance(`Detected disease: ${disease}. Severity: ${severity}`);
+    msg.lang = lang==="en"?"en-US":(lang==="te"?"te-IN":"hi-IN");
+    window.speechSynthesis.speak(msg);
+});
+</script>
+{% endblock %}

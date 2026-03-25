@@ -1,0 +1,29 @@
+{% extends "layout.html" %}
+{% block title %}Consultation Submitted{% endblock %}
+
+{% block content %}
+<div class="card" style="text-align:center;">
+    <h2>Consultation Submitted Successfully</h2>
+    {% if doctor %}
+        <p>Your case is matched to <strong>{{ doctor.name }}</strong>.</p>
+        <p><strong>Doctor Phone:</strong> {{ doctor.phone }}</p>
+        {% if doctor_location %}
+            <p><strong>Latitude:</strong> {{ doctor_location.latitude }}</p>
+            <p><strong>Longitude:</strong> {{ doctor_location.longitude }}</p>
+            <p><strong>Address:</strong> {{ doctor_location.address }}</p>
+            {% if distance_km is not none %}
+                <p><strong>Distance:</strong> {{ distance_km }} km</p>
+            {% endif %}
+            {% if doctor_map_link %}
+                <p><a href="{{ doctor_map_link }}" target="_blank">Open Doctor Location in Map</a></p>
+            {% endif %}
+        {% else %}
+            <p>Doctor location not shared yet.</p>
+        {% endif %}
+    {% else %}
+        <p>No nearby doctor with shared location found.</p>
+    {% endif %}
+
+    <a href="{{ url_for('farmer_dashboard') }}"><button>Back to Dashboard</button></a>
+</div>
+{% endblock %}

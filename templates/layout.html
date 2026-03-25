@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cattle Care System{% endblock %}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #eef2ff, #f8fafc);
+            color: #1f2937;
+        }
+        .nav {
+            background: #3f51d6;
+            color: white;
+            padding: 16px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 16px;
+        }
+        .container {
+            width: 92%;
+            max-width: 1200px;
+            margin: 30px auto;
+        }
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        .btn, button {
+            display: inline-block;
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: none;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-green { background: #16a34a; }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 10px;
+            border: 1px solid #d1d5db;
+        }
+        .flash {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="nav">
+        <div><strong>Cattle Care System</strong></div>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <form method="POST" action="/set_language" style="margin:0;">
+                <input type="hidden" name="next_page" value="{{ request.path }}">
+                <select name="lang" onchange="this.form.submit()" style="width:auto; margin:0;">
+                    <option value="en" {% if current_lang == 'en' %}selected{% endif %}>English</option>
+                    <option value="te" {% if current_lang == 'te' %}selected{% endif %}>తెలుగు</option>
+                    <option value="hi" {% if current_lang == 'hi' %}selected{% endif %}>हिंदी</option>
+                </select>
+            </form>
+
+            {% if session.get("user_id") %}
+                <span>{{ session.get("name") }} ({{ session.get("role") }})</span>
+                <a href="{{ url_for('logout') }}">{{ t('logout') }}</a>
+            {% else %}
+                <a href="{{ url_for('index') }}">{{ t('home') }}</a>
+                <a href="{{ url_for('login') }}">{{ t('login') }}</a>
+                <a href="{{ url_for('register') }}">{{ t('register') }}</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for msg in messages %}
+              <div class="flash">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

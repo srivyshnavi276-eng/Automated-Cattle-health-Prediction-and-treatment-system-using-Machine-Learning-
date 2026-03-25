@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="app-container">
+<div class="app-header">👨‍🌾 Farmer Dashboard</div>
+<div class="card">
+<form method="POST" enctype="multipart/form-data">
+
+<label>Farmer Name</label>
+<input type="text" name="farmer_name" required>
+
+<label>Village Name</label>
+<input type="text" name="village" required>
+
+<label>Milk Produced (Liters/Day)</label>
+<input type="number" name="milk" required>
+
+<label>Cattle Image</label>
+<input type="file" name="image" accept="image/*" required>
+
+<label>Language</label>
+<select id="language">
+<option value="en">English</option>
+<option value="te">తెలుగు</option>
+<option value="hi">हिंदी</option>
+</select>
+
+<input type="hidden" id="lat" name="lat">
+<input type="hidden" id="lon" name="lon">
+
+<div class="button-group">
+<button type="button" onclick="getLocation()" class="btn gps">📍 Get Location</button>
+<button type="submit" class="btn predict">🔍 Predict Disease</button>
+</div>
+</form>
+</div>
+</div>
+<script src="/static/gps.js"></script>
+{% endblock %}

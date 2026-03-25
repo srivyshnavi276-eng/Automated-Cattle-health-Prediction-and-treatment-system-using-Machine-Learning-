@@ -1,0 +1,274 @@
+{% extends "layout.html" %}
+{% block title %}Farmer Dashboard{% endblock %}
+
+{% block extra_css %}
+<script>
+function updateMyLocation() {
+    if (!navigator.geolocation) {
+        alert("Geolocation not supported.");
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(async function(position) {
+        const formData = new FormData();
+        formData.append("latitude", position.coords.latitude);
+        formData.append("longitude", position.coords.longitude);
+        formData.append("address", "Farmer shared live location");
+
+        const res = await fetch("/update_location", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+        alert(data.message);
+        window.location.reload();
+    }, function() {
+        alert("Unable to fetch location.");
+    });
+}
+
+function getSpeechLang() {
+    const lang = "{{ current_lang }}";
+    if (lang === "te") return "te-IN";
+    if (lang === "hi") return "hi-IN";
+    return "en-US";
+}
+
+function speakText(text) {
+    if (!text || text.trim() === "") return;
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = getSpeechLang();
+    speech.rate = 1;
+    speech.pitch = 1;
+
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+}
+
+function startVoiceInput(fieldId) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Voice input is not supported in this browser. Use Google Chrome.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = getSpeechLang();
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+        const field = document.getElementById(fieldId);
+        if (field.value.trim() !== "") {
+            field.value += " " + transcript;
+        } else {
+            field.value = transcript;
+        }
+    };
+
+    recognition.onerror = function(event) {
+        alert("Voice input error: " + event.error);
+    };
+}
+
+function buildMedicineVoiceText(medicine, dosage, duration, suggestion) {
+    let text = "";
+
+    if (medicine && medicine.trim() !== "") text += "Medicine: " + medicine + ". ";
+    if (dosage && dosage.trim() !== "") text += "Dosage: " + dosage + ". ";
+    if (duration && duration.trim() !== "") text += "Duration: " + duration + ". ";
+    if (suggestion && suggestion.trim() !== "") text += "Doctor suggestion: " + suggestion + ". ";
+
+    return text;
+}
+
+function speakDoctorMedicine(medicine, dosage, duration, suggestion) {
+    const text = buildMedicineVoiceText(medicine, dosage, duration, suggestion);
+    if (text.trim() !== "") {
+        speakText(text);
+    }
+}
+
+async function markVoicePlayed(consultationId) {
+    try {
+        await fetch("/mark_voice_played/" + consultationId, {
+            method: "POST"
+        });
+    } catch (e) {
+        console.log("Unable to mark voice played");
+    }
+}
+
+window.onload = function() {
+    const autoVoiceBox = document.getElementById("auto_voice_data");
+
+    if (autoVoiceBox) {
+        const consultationId = autoVoiceBox.dataset.consultationId || "";
+        const medicine = autoVoiceBox.dataset.medicine || "";
+        const dosage = autoVoiceBox.dataset.dosage || "";
+        const duration = autoVoiceBox.dataset.duration || "";
+        const suggestion = autoVoiceBox.dataset.suggestion || "";
+
+        const text = buildMedicineVoiceText(medicine, dosage, duration, suggestion);
+
+        if (text.trim() !== "") {
+            alert("Doctor has given a new update. Voice alert will play now.");
+            setTimeout(async function() {
+                speakText(text);
+                if (consultationId) {
+                    await markVoicePlayed(consultationId);
+                }
+            }, 800);
+        }
+    }
+};
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Farmer Dashboard</h2>
+    <p><strong>Welcome:</strong> {{ name }}</p>
+    <button type="button" class="btn-green" onclick="updateMyLocation()">Share My Live Location</button>
+
+    <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+            <h3>My Latest Location</h3>
+            {% if my_location %}
+                <p><strong>Latitude:</strong> {{ my_location.latitude }}</p>
+                <p><strong>Longitude:</strong> {{ my_location.longitude }}</p>
+                <p><strong>Address:</strong> {{ my_location.address }}</p>
+                {% if my_map_link %}
+                    <p><a href="{{ my_map_link }}" target="_blank">Open My Location in Map</a></p>
+                {% endif %}
+            {% else %}
+                <p>No location shared yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h3>Nearest Doctor</h3>
+            {% if doctor %}
+                <p><strong>Doctor:</strong> {{ doctor.name }}</p>
+                <p><strong>Phone:</strong> {{ doctor.phone }}</p>
+                {% if doctor_location %}
+                    <p><strong>Latitude:</strong> {{ doctor_location.latitude }}</p>
+                    <p><strong>Longitude:</strong> {{ doctor_location.longitude }}</p>
+                    <p><strong>Address:</strong> {{ doctor_location.address }}</p>
+                    {% if distance_km is not none %}
+                        <p><strong>Distance:</strong> {{ distance_km }} km</p>
+                    {% endif %}
+                    {% if doctor_map_link %}
+                        <p><a href="{{ doctor_map_link }}" target="_blank">Open Doctor Location in Map</a></p>
+                    {% endif %}
+                {% else %}
+                    <p>Doctor has not shared location yet.</p>
+                {% endif %}
+            {% else %}
+                <p>No doctor with location available.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Submit Animal Consultation</h3>
+    <form method="POST" enctype="multipart/form-data">
+        <input type="text" name="village" placeholder="Village" required>
+
+        <select name="animal_type" required>
+            <option value="">Select Animal Type</option>
+            <option value="Cow">Cow</option>
+            <option value="Buffalo">Buffalo</option>
+        </select>
+
+        <input type="number" name="animal_count" placeholder="How many animals?" required>
+        <input type="number" name="calves_count" placeholder="How many children/calves?" required>
+        <input type="text" name="milk_per_day" placeholder="Milk per day" required>
+        <input type="text" name="animal_age" placeholder="Animal Age">
+        <input type="text" name="breed" placeholder="Breed">
+        <input type="text" name="pregnancy_status" placeholder="Pregnancy Status">
+
+        <textarea id="vaccination_history" name="vaccination_history" placeholder="Vaccination History"></textarea>
+        <button type="button" onclick="startVoiceInput('vaccination_history')">🎤 Voice Input Vaccination History</button>
+
+        <textarea id="previous_issues" name="previous_issues" placeholder="Previous issues / treatment history"></textarea>
+        <button type="button" onclick="startVoiceInput('previous_issues')">🎤 Voice Input Previous Issues</button>
+
+        <textarea id="current_issue" name="current_issue" placeholder="Current issue / symptoms" required></textarea>
+        <button type="button" onclick="startVoiceInput('current_issue')">🎤 Voice Input Current Issue</button>
+
+        <textarea id="doctor_questions" name="doctor_questions" placeholder="Doctor questions: fever, eating, wound, milk reduced, walking issue, skin issue, breathing problem"></textarea>
+        <button type="button" onclick="startVoiceInput('doctor_questions')">🎤 Voice Input Doctor Notes</button>
+
+        <select name="emergency_case">
+            <option value="No">Emergency Case? No</option>
+            <option value="Yes">Emergency Case? Yes</option>
+        </select>
+
+        <label>Upload Animal Image</label>
+        <input type="file" name="image" accept=".jpg,.jpeg,.png">
+
+        <button type="submit">Submit Consultation</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>My Consultations</h3>
+    {% for item in consultations %}
+
+        {% if latest_voice_item and loop.first %}
+        <div id="auto_voice_data"
+             data-consultation-id="{{ latest_voice_item.id }}"
+             data-medicine="{{ latest_voice_item.medicine_name or '' }}"
+             data-dosage="{{ latest_voice_item.dosage or '' }}"
+             data-duration="{{ latest_voice_item.duration or '' }}"
+             data-suggestion="{{ latest_voice_item.instructions or '' }}">
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <p><strong>Status:</strong> {{ item.status }}</p>
+            <p><strong>Village:</strong> {{ item.village }}</p>
+            <p><strong>Animal Type:</strong> {{ item.animal_type }}</p>
+            <p><strong>Current Issue:</strong> {{ item.current_issue }}</p>
+            <p><strong>Doctor:</strong> {{ item.doctor_name or "Not assigned" }}</p>
+            <p><strong>Doctor Phone:</strong> {{ item.doctor_phone or "-" }}</p>
+
+            {% if item.image_path %}
+                <img class="preview" src="/{{ item.image_path }}" alt="Animal image">
+            {% endif %}
+
+            <hr>
+            <p><strong>Medicine:</strong> {{ item.medicine_name or "-" }}</p>
+            <p><strong>Dosage:</strong> {{ item.dosage or "-" }}</p>
+            <p><strong>Duration:</strong> {{ item.duration or "-" }}</p>
+            <p><strong>Doctor Suggestion:</strong> {{ item.instructions or "-" }}</p>
+
+            {% if item.instructions or item.medicine_name %}
+                <button type="button"
+                    onclick='speakDoctorMedicine(
+                        {{ (item.medicine_name or "")|tojson }},
+                        {{ (item.dosage or "")|tojson }},
+                        {{ (item.duration or "")|tojson }},
+                        {{ (item.instructions or "")|tojson }}
+                    )'>
+                    🔊 Listen Medicine & Suggestion
+                </button>
+            {% endif %}
+
+            {% if item.prescription_file %}
+                <p><a href="/{{ item.prescription_file }}" target="_blank">Open Prescription File</a></p>
+            {% endif %}
+        </div>
+    {% else %}
+        <p>No consultations yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

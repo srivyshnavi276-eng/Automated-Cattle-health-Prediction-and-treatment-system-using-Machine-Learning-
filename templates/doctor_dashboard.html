@@ -1,0 +1,167 @@
+{% extends "layout.html" %}
+{% block title %}Doctor Dashboard{% endblock %}
+
+{% block extra_css %}
+<script>
+function updateMyLocation() {
+    if (!navigator.geolocation) {
+        alert("Geolocation not supported.");
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(async function(position) {
+        const formData = new FormData();
+        formData.append("latitude", position.coords.latitude);
+        formData.append("longitude", position.coords.longitude);
+        formData.append("address", "Doctor shared live location");
+
+        const res = await fetch("/update_location", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+        alert(data.message);
+        window.location.reload();
+    }, function() {
+        alert("Unable to fetch location.");
+    });
+}
+
+function startVoiceInput(fieldId) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Voice input is not supported in this browser. Use Google Chrome.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    const lang = "{{ current_lang }}";
+
+    if (lang === "te") {
+        recognition.lang = "te-IN";
+    } else if (lang === "hi") {
+        recognition.lang = "hi-IN";
+    } else {
+        recognition.lang = "en-US";
+    }
+
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        document.getElementById(fieldId).value = event.results[0][0].transcript;
+    };
+
+    recognition.onerror = function(event) {
+        alert("Voice input error: " + event.error);
+    };
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Doctor Dashboard</h2>
+    <p><strong>Welcome:</strong> {{ name }}</p>
+    {% if doctor_profile %}
+        <p><strong>Specialization:</strong> {{ doctor_profile.specialization or "-" }}</p>
+        <p><strong>Experience:</strong> {{ doctor_profile.experience or "-" }}</p>
+        <p><strong>Clinic:</strong> {{ doctor_profile.clinic_name or "-" }}</p>
+    {% endif %}
+
+    <button type="button" class="btn-green" onclick="updateMyLocation()">Share My Live Location</button>
+
+    <div class="card" style="margin-top:16px;">
+        <h3>My Latest Location</h3>
+        {% if doctor_location %}
+            <p><strong>Latitude:</strong> {{ doctor_location.latitude }}</p>
+            <p><strong>Longitude:</strong> {{ doctor_location.longitude }}</p>
+            <p><strong>Address:</strong> {{ doctor_location.address }}</p>
+            {% if doctor_map_link %}
+                <p><a href="{{ doctor_map_link }}" target="_blank">Open My Location in Map</a></p>
+            {% endif %}
+        {% else %}
+            <p>No location shared yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <h3>Farmer Consultations</h3>
+    {% for item in items %}
+        <div class="card">
+            <p><strong>Farmer Name:</strong> {{ item.consultation.farmer_name }}</p>
+            <p><strong>Farmer Phone:</strong> {{ item.consultation.farmer_phone }}</p>
+            <p><strong>Village:</strong> {{ item.consultation.village }}</p>
+            <p><strong>Animal Type:</strong> {{ item.consultation.animal_type }}</p>
+            <p><strong>Animals:</strong> {{ item.consultation.animal_count }}</p>
+            <p><strong>Calves:</strong> {{ item.consultation.calves_count }}</p>
+            <p><strong>Milk Per Day:</strong> {{ item.consultation.milk_per_day }}</p>
+            <p><strong>Animal Age:</strong> {{ item.consultation.animal_age }}</p>
+            <p><strong>Breed:</strong> {{ item.consultation.breed }}</p>
+            <p><strong>Pregnancy Status:</strong> {{ item.consultation.pregnancy_status }}</p>
+            <p><strong>Vaccination History:</strong> {{ item.consultation.vaccination_history }}</p>
+            <p><strong>Previous Issues:</strong> {{ item.consultation.previous_issues }}</p>
+            <p><strong>Current Issue:</strong> {{ item.consultation.current_issue }}</p>
+            <p><strong>Doctor Questions / Notes:</strong> {{ item.consultation.doctor_questions }}</p>
+            <p><strong>Emergency Case:</strong> {{ item.consultation.emergency_case }}</p>
+            <p><strong>Status:</strong> {{ item.consultation.status }}</p>
+
+            {% if item.consultation.image_path %}
+                <img class="preview" src="/{{ item.consultation.image_path }}" alt="Animal image">
+            {% endif %}
+
+            <hr>
+            <h4>Farmer Location</h4>
+            {% if item.farmer_location %}
+                <p><strong>Latitude:</strong> {{ item.farmer_location.latitude }}</p>
+                <p><strong>Longitude:</strong> {{ item.farmer_location.longitude }}</p>
+                <p><strong>Address:</strong> {{ item.farmer_location.address }}</p>
+                {% if item.distance_km is not none %}
+                    <p><strong>Distance:</strong> {{ item.distance_km }} km</p>
+                {% endif %}
+                {% if item.farmer_map_link %}
+                    <p><a href="{{ item.farmer_map_link }}" target="_blank">Open Farmer Location in Map</a></p>
+                {% endif %}
+            {% else %}
+                <p>Farmer has not shared location yet.</p>
+            {% endif %}
+
+            <hr>
+            <h4>Doctor Actions</h4>
+            <form action="{{ url_for('update_consultation', consultation_id=item.consultation.id) }}" method="POST" enctype="multipart/form-data">
+                <select name="status" required>
+                    <option value="Pending" {% if item.consultation.status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="Consulted" {% if item.consultation.status == 'Consulted' %}selected{% endif %}>Consulted</option>
+                    <option value="Treatment Given" {% if item.consultation.status == 'Treatment Given' %}selected{% endif %}>Treatment Given</option>
+                    <option value="Follow Up Required" {% if item.consultation.status == 'Follow Up Required' %}selected{% endif %}>Follow Up Required</option>
+                </select>
+
+                <input type="text" name="medicine_name" placeholder="Medicine Name" value="{{ item.prescription.medicine_name if item.prescription else '' }}">
+                <input type="text" name="dosage" placeholder="Dosage" value="{{ item.prescription.dosage if item.prescription else '' }}">
+                <input type="text" name="duration" placeholder="Duration" value="{{ item.prescription.duration if item.prescription else '' }}">
+
+                <textarea id="instructions_{{ item.consultation.id }}" name="instructions" placeholder="Doctor Suggestion / Instructions">{{ item.prescription.instructions if item.prescription else '' }}</textarea>
+                <button type="button" onclick="startVoiceInput('instructions_{{ item.consultation.id }}')">🎤 Voice Input Doctor Suggestion</button>
+
+                <input type="date" name="follow_up_date" value="{{ item.consultation.follow_up_date or '' }}">
+
+                <label>Upload Prescription File</label>
+                <input type="file" name="prescription_file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx">
+
+                {% if item.prescription and item.prescription.prescription_file %}
+                    <p><a href="/{{ item.prescription.prescription_file }}" target="_blank">Current Prescription File</a></p>
+                {% endif %}
+
+                <button type="submit">Save Update</button>
+            </form>
+        </div>
+    {% else %}
+        <p>No consultations yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

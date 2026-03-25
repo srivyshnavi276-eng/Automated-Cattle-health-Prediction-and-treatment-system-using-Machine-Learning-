@@ -1,0 +1,8 @@
+body { font-family: Arial; background:#f4f7f8; margin:0; }
+.app-container { max-width:450px;margin:0 auto;padding:10px; }
+.app-header { background:#2c7a7b;color:white;text-align:center;padding:15px;font-size:20px;border-radius:10px;margin-bottom:15px;}
+.card,.result-card,.doctor-card{background:white;padding:15px;border-radius:10px;margin-bottom:15px;box-shadow:0 2px 5px rgba(0,0,0,0.2);}
+input,select{width:100%;padding:10px;margin:5px 0 15px 0;border-radius:5px;border:1px solid #ccc;}
+button.btn{padding:10px;margin:5px;width:48%;border:none;border-radius:5px;color:white;cursor:pointer;}
+button.gps{background:#3182ce;} button.predict{background:#38a169;} button.whatsapp{background:#25d366;} button.call{background:#ff9900;} button.download{background:#805ad5;}
+.emergency{color:red;font-weight:bold;font-size:18px;} .safe{color:green;font-weight:bold;font-size:18px;}
